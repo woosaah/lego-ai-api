@@ -9,6 +9,8 @@ Python-based REST API that receives LEGO piece images, analyzes them using local
 - **Structured Output**: Returns color, type, dimensions, condition, and confidence scores
 - **Fast Processing**: <3s response time on RTX 4070
 - **Robust**: Automatic retry logic, error handling, and fallback parsing
+- **Rate Limiting**: 60 requests/hour per IP for analysis endpoint
+- **Production Ready**: Systemd service, validation scripts, and deployment tools
 - **API Documentation**: Auto-generated interactive docs at `/docs`
 
 ## Quick Start
@@ -51,6 +53,30 @@ python -m app.main
 ```
 
 The API will be available at `http://localhost:5000`
+
+### Quick Start with Makefile
+
+For convenience, use the included Makefile:
+
+```bash
+# Complete setup (install deps, validate, create .env)
+make setup
+
+# Validate your configuration
+make validate
+
+# Run the server
+make run
+
+# Run with auto-reload (development)
+make run-dev
+
+# Run tests
+make test
+
+# View all available commands
+make help
+```
 
 ## Configuration
 
@@ -151,7 +177,82 @@ pytest --cov=app tests/
 
 # Run specific test file
 pytest tests/test_parsers.py -v
+
+# Test API endpoints (server must be running)
+./examples/test_api.sh
+
+# Use Python client example
+python examples/client_example.py path/to/lego.jpg
 ```
+
+See `examples/README.md` for more testing examples and usage.
+
+## Production Deployment
+
+### Systemd Service
+
+Deploy as a system service for automatic startup and restart:
+
+```bash
+# Install service (requires sudo)
+make deploy-systemd
+
+# Start the service
+sudo systemctl start lego-vision-api
+
+# Check status
+sudo systemctl status lego-vision-api
+
+# View logs
+sudo journalctl -u lego-vision-api -f
+```
+
+Or manually:
+```bash
+# Copy service file
+sudo cp lego-vision-api.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable lego-vision-api
+sudo systemctl start lego-vision-api
+```
+
+### Docker Deployment
+
+```bash
+# Build image
+make docker-build
+
+# Start container
+make docker-up
+
+# View logs
+make docker-logs
+
+# Stop container
+make docker-down
+```
+
+Or with docker-compose directly:
+```bash
+docker-compose up -d
+docker-compose logs -f
+```
+
+### Validation Script
+
+Before deployment, validate your setup:
+
+```bash
+python scripts/validate_setup.py
+```
+
+This checks:
+- Python version (3.11+)
+- Required packages
+- Environment configuration
+- Ollama connectivity
+- LLaVA model availability
+- Log directory permissions
 
 ## Project Structure
 
@@ -159,7 +260,7 @@ pytest tests/test_parsers.py -v
 lego-ai-api/
 ├── app/
 │   ├── __init__.py          # Package initialization
-│   ├── main.py              # FastAPI app & routes
+│   ├── main.py              # FastAPI app & routes (with rate limiting)
 │   ├── config.py            # Configuration management
 │   ├── models.py            # Pydantic schemas
 │   ├── vision.py            # Ollama/LLaVA integration
@@ -168,10 +269,20 @@ lego-ai-api/
 ├── tests/
 │   ├── test_api.py          # API endpoint tests
 │   └── test_parsers.py      # Parser tests
+├── examples/
+│   ├── test_api.sh          # Bash script to test all endpoints
+│   ├── client_example.py    # Python client example
+│   └── README.md            # Examples documentation
+├── scripts/
+│   └── validate_setup.py    # Setup validation script
 ├── .env.example             # Example environment config
 ├── .gitignore               # Git ignore rules
 ├── requirements.txt         # Python dependencies
 ├── pytest.ini               # Pytest configuration
+├── Makefile                 # Development commands
+├── Dockerfile               # Docker container config
+├── docker-compose.yml       # Docker Compose config
+├── lego-vision-api.service  # Systemd service file
 └── README.md                # This file
 ```
 

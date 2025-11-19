@@ -3,9 +3,12 @@
 import logging
 import time
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, UploadFile, File, Form, HTTPException
+from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.util import get_remote_address
+from slowapi.errors import RateLimitExceeded
 
 from app import __version__
 from app.config import settings
@@ -31,6 +34,9 @@ logging.basicConfig(
 )
 
 logger = logging.getLogger(__name__)
+
+# Initialize rate limiter
+limiter = Limiter(key_func=get_remote_address)
 
 
 @asynccontextmanager
@@ -61,6 +67,10 @@ app = FastAPI(
     version=__version__,
     lifespan=lifespan
 )
+
+# Add rate limiting
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
 # Add CORS middleware
 app.add_middleware(
@@ -124,7 +134,9 @@ async def list_models():
 
 
 @app.post("/api/v1/analyze", response_model=AnalyzeResponse)
+@limiter.limit("60/hour")
 async def analyze_lego_piece(
+    request: Request,
     image: UploadFile = File(..., description="LEGO piece image"),
     options: str = Form(default="{}", description="JSON string of analysis options")
 ):

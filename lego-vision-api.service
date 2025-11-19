@@ -1,0 +1,23 @@
+[Unit]
+Description=LEGO Vision API Service
+After=network.target
+
+[Service]
+Type=simple
+User=stuart
+Group=stuart
+WorkingDirectory=/home/stuart/lego-ai-api
+Environment="PATH=/home/stuart/lego-ai-api/venv/bin"
+EnvironmentFile=/home/stuart/lego-ai-api/.env
+ExecStart=/home/stuart/lego-ai-api/venv/bin/python -m app.main
+Restart=always
+RestartSec=10
+StandardOutput=append:/home/stuart/lego-ai-api/logs/service.log
+StandardError=append:/home/stuart/lego-ai-api/logs/service.error.log
+
+# Security
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
